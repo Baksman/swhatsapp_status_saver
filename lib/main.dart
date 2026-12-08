@@ -79,6 +79,7 @@ class MyAppState extends State<MyApp> {
         ),
       ),
       // darkTheme: darkTheme,
+      // #009688
       home: FutureBuilder(
         future: checkStoragePermission(),
         builder: (context, AsyncSnapshot<PermissionStatus> status) {

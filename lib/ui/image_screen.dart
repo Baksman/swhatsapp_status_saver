@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:wa_status_saver/ui/flush_bar_widget.dart';
+import 'package:wa_status_saver/ui/delete_confirmation.dart';
 import 'package:wa_status_saver/ui/not_intsalled_screen.dart';
 import 'package:wa_status_saver/ui/viewphotos.dart';
 import 'package:wa_status_saver/utils/save_image.dart';
@@ -53,6 +54,7 @@ class ImageScreen extends StatelessWidget {
                 return _ImageTile(
                   file: file,
                   onDelete: () async {
+                    if (!await confirmDeletion(context)) return;
                     await viewModel.delete(file);
                     if (context.mounted) {
                       errorSnackBar(context, 'Image has been deleted');
@@ -92,13 +94,13 @@ class _ImageTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   IconButton(
-                    color: Colors.white,
+                    color: Colors.red,
                     tooltip: 'Delete',
                     icon: const Icon(Icons.delete),
                     onPressed: onDelete,
                   ),
                   IconButton(
-                    color: Colors.white,
+                    color: Colors.blue,
                     tooltip: 'Save',
                     icon: const Icon(Icons.file_download),
                     onPressed: () =>

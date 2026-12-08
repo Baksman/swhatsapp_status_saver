@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:wa_status_saver/ui/flush_bar_widget.dart';
+import 'package:wa_status_saver/ui/delete_confirmation.dart';
 import 'package:wa_status_saver/ui/viewphotos.dart';
 import 'package:wa_status_saver/utils/video_play.dart';
 import 'package:wa_status_saver/utils/video_thumbnail_cache.dart';
@@ -110,10 +111,11 @@ class _SavedMediaTile extends StatelessWidget {
                   right: 2,
                   bottom: 2,
                   child: IconButton(
-                    color: Colors.white,
+                    color: Colors.red,
                     tooltip: 'Delete',
                     icon: const Icon(Icons.delete),
                     onPressed: () async {
+                      if (!await confirmDeletion(context)) return;
                       await file.delete();
                       if (context.mounted) {
                         errorSnackBar(context, 'Saved file has been deleted');

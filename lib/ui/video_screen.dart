@@ -82,7 +82,7 @@ class _VideoTile extends StatelessWidget {
                       right: 2,
                       bottom: 2,
                       child: IconButton(
-                        color: Colors.white,
+                        color: Colors.blue,
                         tooltip: 'Save',
                         icon: const Icon(Icons.file_download),
                         onPressed: () async {

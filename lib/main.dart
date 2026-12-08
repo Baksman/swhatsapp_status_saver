@@ -1,25 +1,24 @@
-import 'package:firebase_admob/firebase_admob.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'utils/admob.dart';
 import 'package:wa_status_saver/ui/homepage.dart';
 import 'package:wa_status_saver/ui/loading_screen.dart';
 import 'package:wa_status_saver/ui/un_accepted.dart';
 
 // import 'package:flutter_html/flutter_html;
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
-  runApp(
-    MyApp(),
-  );
+  runApp(const MyApp());
 }
 
 class MyApp extends StatefulWidget {
+  const MyApp({super.key});
   @override
-  MyAppState createState() => new MyAppState();
+  MyAppState createState() => MyAppState();
 }
 
 class MyAppState extends State<MyApp> {
@@ -48,43 +47,22 @@ class MyAppState extends State<MyApp> {
   //     return finalPermission;
   //   }
 
-  Future<int> checkStoragePermission() async {
-    PermissionStatus permissionStatus = await Permission.storage.status;
-    if (permissionStatus.isGranted) {
-      return 1;
-    } else if (permissionStatus.isPermanentlyDenied) {
-      return 2;
-    }
-    return 0;
+  Future<PermissionStatus> checkStoragePermission() async {
+    if (!Platform.isAndroid) return PermissionStatus.granted;
+    final manageStatus = await Permission.manageExternalStorage.status;
+    if (manageStatus.isGranted) return manageStatus;
+    return Permission.storage.status;
   }
 
-  Future<int> requestStoragePermission() async {
-    // PermissionStatus result = await SimplePermissions.requestPermission(Permission.ReadExternalStorage);
-    Map<Permission, PermissionStatus> result =
-        await [Permission.storage].request();
-
+  Future<void> requestStoragePermission() async {
+    if (Platform.isAndroid) {
+      await Permission.manageExternalStorage.request();
+      await Permission.storage.request();
+    }
     setState(() {});
-    if (result[Permission.storage].isGranted) {
-      return 1;
-    } else if (result[Permission.storage].isPermanentlyDenied) {
-      return 2;
-    }
-    return 0;
   }
 
-  openSettings() {
-    openAppSettings();
-  }
-
-  Future<void> _initAdMob() {
-    return FirebaseAdMob.instance.initialize(appId: AdManager.appId);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _initAdMob();
-  }
+  Future<void> openSettings() => openAppSettings();
 
   @override
   Widget build(BuildContext context) {
@@ -96,27 +74,20 @@ class MyAppState extends State<MyApp> {
         primarySwatch: Colors.teal,
       ),
       // darkTheme: darkTheme,
-      home: DefaultTabController(
-        length: 3,
-        child: FutureBuilder(
+      home: FutureBuilder(
           future: checkStoragePermission(),
-          builder: (context, status) {
+          builder: (context, AsyncSnapshot<PermissionStatus> status) {
             if (!status.hasData) {
               return LoadingScreen();
             }
-            if (status.data == 1) {
-              return MyHome();
-            } else if (status.data == 0) {
-              return UnGranted(
-                  title: "Storage Permission Required",
-                  onTap: requestStoragePermission);
+            if (status.data!.isGranted) return const MyHome();
+            if (!status.data!.isPermanentlyDenied) {
+              return UnGranted(title: 'Storage permission required', onTap: requestStoragePermission);
             }
             return UnGranted(
-                title:
-                    "Seems you have denied storage permission request go to application settings to manually grant storage permission to this app",
+                title: 'Storage access was denied. Grant file access in app settings to browse statuses.',
                 onTap: openSettings);
           },
-        ),
       ),
     );
   }

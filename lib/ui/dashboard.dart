@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:wa_status_saver/ui/imageScreen.dart';
+import 'package:wa_status_saver/ui/image_screen.dart';
 import 'package:wa_status_saver/ui/savedpage.dart';
-import 'package:wa_status_saver/ui/videoScreen.dart';
+import 'package:wa_status_saver/ui/video_screen.dart';
 
-class Dashboard extends StatefulWidget {
+class Dashboard extends StatelessWidget {
+  const Dashboard({super.key});
   @override
-  DashboardState createState() => new DashboardState();
-}
-
-class DashboardState extends State<Dashboard> {
   @override
   Widget build(BuildContext context) {
-    return TabBarView(
+    return const TabBarView(
       children: [ImageScreen(), VideoScreen(), SavedStatusPage()],
     );
   }

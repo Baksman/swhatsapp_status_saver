@@ -1,124 +1,133 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:wa_status_saver/ui/viewphotos.dart';
-import 'package:wa_status_saver/utils/delete_file.dart';
-import 'package:wa_status_saver/ui/flush_bar_widget.dart';
 
-final Directory _savedStatusDir = new Directory('/storage/emulated/0/Pictures');
+import 'package:flutter/material.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:wa_status_saver/data/status_repository.dart';
+import 'package:wa_status_saver/ui/flush_bar_widget.dart';
+import 'package:wa_status_saver/ui/viewphotos.dart';
+import 'package:wa_status_saver/utils/video_play.dart';
 
 class SavedStatusPage extends StatefulWidget {
+  const SavedStatusPage({super.key});
+
   @override
-  _SavedStatusPageState createState() => _SavedStatusPageState();
+  State<SavedStatusPage> createState() => _SavedStatusPageState();
 }
 
 class _SavedStatusPageState extends State<SavedStatusPage> {
-  List<String> savedImage;
+  final _repository = StatusRepository();
+  late Future<List<File>> _images;
+
   @override
   void initState() {
-    try {
-      savedImage = _savedStatusDir
-          .listSync()
-          .map((item) => item.path)
-          .where((item) =>
-              item.endsWith(".jpg") ||
-              item.endsWith(".png") ||
-              item.endsWith(".gif"))
-          .toList()
-          .reversed
-          .toList();
-    } on FileSystemException catch (_) {
-      savedImage = [];
-    }
     super.initState();
+    _images = _repository.savedMedia();
   }
+
+  Future<void> _reload() async => setState(() => _images = _repository.savedMedia());
 
   @override
-  Widget build(BuildContext context) {
-    if (!Directory("${_savedStatusDir.path}").existsSync()) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            "Empty\n",
-            style: TextStyle(fontSize: 18.0),
-          ),
-        ],
+  Widget build(BuildContext context) => FutureBuilder<List<File>>(
+        future: _images,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final images = snapshot.data ?? const <File>[];
+          if (images.isEmpty) return const Center(child: Text('No saved images found.'));
+          return RefreshIndicator(
+            onRefresh: _reload,
+            child: GridView.builder(
+              padding: const EdgeInsets.all(8),
+              itemCount: images.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (context, index) {
+                final file = images[index];
+                return _SavedMediaTile(file: file, onDeleted: _reload);
+              },
+            ),
+          );
+        },
       );
-    }
+}
 
-    if (savedImage.length > 0) {
-      return Container(
-        margin: EdgeInsets.all(8.0),
-        child: StaggeredGridView.countBuilder(
-          itemCount: savedImage.length,
-          crossAxisCount: 4,
-          itemBuilder: (context, index) {
-            String imgPath = savedImage[index];
-            return ClipRRect(
-              borderRadius: BorderRadius.all(Radius.circular(8)),
-              child: Material(
-                elevation: 8.0,
-                borderRadius: BorderRadius.all(Radius.circular(8)),
-                child: InkWell(
-                  onTap: () {
-                    Navigator.push(
-                        context,
-                        new MaterialPageRoute(
-                            builder: (context) =>
-                                new ViewPhotos(imgPath, fromSave: true)));
-                  },
-                  child: Hero(
-                      tag: imgPath,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.file(
-                            File(imgPath),
-                            fit: BoxFit.cover,
-                          ),
-                          Positioned(
-                              bottom: 0,
-                              left: 0,
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    savedImage.removeAt(index);
-                                    deleteFile(File(imgPath));
-                                    erroSnackBar(
-                                        context, "Image has been deleted");
-                                  });
-                                },
-                                child: Container(
-                                    height: 20,
-                                    width: 50,
-                                    // width: double.infinity,
-                                    color: Colors.red,
-                                    child: Icon(Icons.delete,
-                                        color: Colors.white, size: 12)),
-                              )),
-                        ],
-                      )),
+class _SavedMediaTile extends StatelessWidget {
+  const _SavedMediaTile({required this.file, required this.onDeleted});
+
+  final File file;
+  final Future<void> Function() onDeleted;
+
+  bool get _isVideo => const ['.mp4', '.mov', '.mkv']
+      .any((extension) => file.path.toLowerCase().endsWith(extension));
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: _isVideo
+            ? FutureBuilder<String?>(
+                future: VideoThumbnail.thumbnailFile(
+                  video: file.path,
+                  imageFormat: ImageFormat.PNG,
+                ),
+                builder: (context, thumbnail) => _tile(
+                  context,
+                  thumbnail.data == null
+                      ? const AssetImage('assets/images/video_loader.gif')
+                      : FileImage(File(thumbnail.data!)) as ImageProvider,
+                  const Icon(Icons.play_circle_fill, color: Colors.white, size: 54),
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => PlayStatus(file.path)),
+                  ),
+                ),
+              )
+            : _tile(
+                context,
+                FileImage(file),
+                const SizedBox.shrink(),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ViewPhotos(file.path, fromSave: true)),
                 ),
               ),
-            );
-          },
-          staggeredTileBuilder: (i) => StaggeredTile.count(2, i.isEven ? 2 : 3),
-          mainAxisSpacing: 8.0,
-          crossAxisSpacing: 8.0,
+      );
+
+  Widget _tile(
+    BuildContext context,
+    ImageProvider image,
+    Widget overlay,
+    VoidCallback onTap,
+  ) => Material(
+        child: Ink.image(
+          image: image,
+          fit: BoxFit.cover,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                overlay,
+                Positioned(
+                  right: 2,
+                  bottom: 2,
+                  child: IconButton(
+                    color: Colors.white,
+                    tooltip: 'Delete',
+                    icon: const Icon(Icons.delete),
+                    onPressed: () async {
+                      await file.delete();
+                      if (context.mounted) {
+                        errorSnackBar(context, 'Saved file has been deleted');
+                        onDeleted();
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
-    } else {
-      return Scaffold(
-        body: Center(
-          child: new Container(
-              padding: EdgeInsets.only(bottom: 60.0),
-              child: Text(
-                'No Image Found!',
-                style: TextStyle(fontSize: 18.0),
-              )),
-        ),
-      );
-    }
-  }
 }

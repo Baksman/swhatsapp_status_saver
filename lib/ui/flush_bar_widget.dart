@@ -52,23 +52,13 @@
 // }
 
 import 'package:flutter/material.dart';
-import 'package:top_snackbar_flutter/custom_snack_bar.dart';
-import 'package:top_snackbar_flutter/top_snack_bar.dart';
 
-showSnack(BuildContext context, String title) {
-  return showTopSnackBar(
-    context,
-    CustomSnackBar.success(
-      message: title ?? "",
-    ),
-  );
+void showSnack(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-erroSnackBar(BuildContext context, String title) {
-  return showTopSnackBar(
-    context,
-    CustomSnackBar.error(
-      message: title ?? "",
-    ),
+void errorSnackBar(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), backgroundColor: Colors.red),
   );
 }

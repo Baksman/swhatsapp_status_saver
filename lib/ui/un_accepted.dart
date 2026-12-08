@@ -4,11 +4,11 @@ class UnGranted extends StatelessWidget {
   final String title;
   final VoidCallback onTap;
 
-  const UnGranted({Key key, this.title, this.onTap}) : super(key: key);
+  const UnGranted({super.key, required this.title, required this.onTap});
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
+      body: SizedBox(
         width: MediaQuery.of(context).size.width,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -26,16 +26,12 @@ class UnGranted extends StatelessWidget {
                 ),
               ),
             ),
-            FlatButton(
-              padding: EdgeInsets.all(15.0),
-              child: Text(
-                "Check Permission",
-
-                style: TextStyle(fontSize: 15.0),
-              ),
-              color: Theme.of(context).primaryColor,
-              textColor: Colors.white,
+            ElevatedButton(
               onPressed: onTap,
+              child: const Padding(
+                padding: EdgeInsets.all(15),
+                child: Text('Check permission'),
+              ),
             )
           ],
         ),

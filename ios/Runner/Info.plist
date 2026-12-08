@@ -32,6 +32,10 @@
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save WhatsApp statuses to your photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Save WhatsApp statuses to a dedicated album.</string>
 		<key>UISupportedInterfaceOrientations~ipad</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>

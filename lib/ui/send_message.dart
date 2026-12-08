@@ -1,100 +1,73 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_open_whatsapp/flutter_open_whatsapp.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SendMessageScreen extends StatefulWidget {
+  const SendMessageScreen({super.key});
   @override
-  _SendMessageScreenState createState() => _SendMessageScreenState();
+  State<SendMessageScreen> createState() => _SendMessageScreenState();
 }
 
 class _SendMessageScreenState extends State<SendMessageScreen> {
   final _formKey = GlobalKey<FormState>();
-  String phoneNumber;
-  String message;
+  String? _phoneNumber;
+  String _message = '';
+
+  Future<void> _send() async {
+    if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
+    final phone = _phoneNumber?.replaceAll('+', '');
+    if (phone == null || phone.isEmpty) return;
+    final uri = Uri.https('wa.me', '/$phone', {'text': _message});
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('WhatsApp is not available on this device.')),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: AppBar(
-          actions: [
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: GestureDetector(
-                onTap: () async {},
-                child: Image.asset(
-                  "assets/images/whatsapp.png",
-                  height: 30,
-                  width: 30,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Send WhatsApp message')),
         body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
           child: Form(
             key: _formKey,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: 40,
+                const Text(
+                  'Send a WhatsApp message without saving the phone number.',
+                  textAlign: TextAlign.center,
                 ),
-                Text("Send a Whatsapp message without saving the mobile number",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.teal,
-                      fontSize: 17,
-                    )),
-                SizedBox(height: 20),
+                const SizedBox(height: 24),
                 InternationalPhoneNumberInput(
-                  onInputChanged: (val) {
-                    phoneNumber = val.phoneNumber;
-                  },
-                  // onSaved: (val) {
-                  //   phoneNumber = val.phoneNumber;
-                  //   print(phoneNumber);
-                  // },
-                  maxLength: 11,
-                  validator: (val) {
-                    String input = val.replaceAll(" ", "")?.trim() ?? "";
-                    int number = int.tryParse(input);
-                    if (number == null || input.length < 9) {
-                      return "invalid";
-                    }
-
-                    return null;
-                  },
+                  onInputChanged: (number) => _phoneNumber = number.phoneNumber,
+                  selectorConfig: const SelectorConfig(selectorType: PhoneInputSelectorType.DIALOG),
+                  inputDecoration: const InputDecoration(labelText: 'Phone number'),
+                  validator: (value) => (value == null || value.trim().length < 8)
+                      ? 'Enter a valid phone number'
+                      : null,
                 ),
-                SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextFormField(
-                      validator: (val) {
-                        message = val ?? "";
-                        return null;
-                      },
-                      decoration: InputDecoration(
-                          hintText: "Enter a message",
-                          border: new OutlineInputBorder(
-                            borderRadius: const BorderRadius.all(
-                              const Radius.circular(10.0),
-                            ),
-                          ))),
+                const SizedBox(height: 16),
+                TextFormField(
+                  minLines: 3,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    labelText: 'Message',
+                    border: OutlineInputBorder(),
+                  ),
+                  onSaved: (value) => _message = value?.trim() ?? '',
                 ),
-                SizedBox(height: 20),
-                ElevatedButton(
-                    child: Text("Send"),
-                    onPressed: () {
-                      if (_formKey.currentState.validate()) {
-                        _formKey.currentState.save();
-
-                        FlutterOpenWhatsapp.sendSingleMessage(
-                            phoneNumber, message);
-                      }
-                    })
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: _send,
+                  icon: const Icon(Icons.send),
+                  label: const Text('Send'),
+                ),
               ],
             ),
           ),
-        ));
-  }
+        ),
+      );
 }
-
-//  FlutterOpenWhatsapp.sendSingleMessage("+2347030467685", "Hello");

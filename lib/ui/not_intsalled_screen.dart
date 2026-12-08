@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:store_redirect/store_redirect.dart';
 
 class WhatsappNotInstalled extends StatelessWidget {
+  const WhatsappNotInstalled({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(

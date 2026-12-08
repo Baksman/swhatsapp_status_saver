@@ -31,6 +31,14 @@ class _MyHomeState extends State<MyHome> {
     if (await canLaunchUrl(uri)) await launchUrl(uri);
   }
 
+  Future<void> _importMedia() async {
+    final count = await _viewModel.importFromPhotoLibrary();
+    if (!mounted || count == 0) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$count item${count == 1 ? '' : 's'} imported')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -45,6 +53,11 @@ class _MyHomeState extends State<MyHome> {
           ),
           backgroundColor: Colors.teal,
           actions: [
+            IconButton(
+              tooltip: 'Import photos or videos',
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              onPressed: _importMedia,
+            ),
             IconButton(
               tooltip: 'Send message',
               icon: const Icon(Icons.near_me, size: 25),

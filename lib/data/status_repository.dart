@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:wa_status_saver/data/imported_media_directory.dart';
+
 /// Finds locally cached WhatsApp status media on Android devices.
 class StatusRepository {
   static const _legacyDirectory =
@@ -11,17 +13,18 @@ class StatusRepository {
   static const _moviesDirectory =
       '/storage/emulated/0/Movies/WhatsApp Status Saver';
 
-  Future<List<File>> images() =>
-      _mediaFiles([_scopedDirectory, _legacyDirectory],
-          extensions: const ['.jpg', '.jpeg', '.png', '.gif']);
+  Future<List<File>> images() async => _mediaFiles(
+        await _statusDirectories(),
+        extensions: const ['.jpg', '.jpeg', '.png', '.gif'],
+      );
 
-  Future<List<File>> videos() => _mediaFiles(
-        [_scopedDirectory, _legacyDirectory],
+  Future<List<File>> videos() async => _mediaFiles(
+        await _statusDirectories(),
         extensions: const ['.mp4', '.mov', '.mkv'],
       );
 
-  Future<List<File>> savedMedia() => _mediaFiles(
-        [_picturesDirectory, _moviesDirectory],
+  Future<List<File>> savedMedia() async => _mediaFiles(
+        await _savedDirectories(),
         extensions: const [
           '.jpg',
           '.jpeg',
@@ -34,8 +37,17 @@ class StatusRepository {
       );
 
   Future<bool> hasStatusDirectory() async =>
+      Platform.isIOS ||
       (await _firstExistingDirectory([_scopedDirectory, _legacyDirectory])) !=
-      null;
+          null;
+
+  Future<List<String>> _statusDirectories() async => Platform.isIOS
+      ? [(await importedMediaDirectory()).path]
+      : [_scopedDirectory, _legacyDirectory];
+
+  Future<List<String>> _savedDirectories() async => Platform.isIOS
+      ? [(await importedMediaDirectory()).path]
+      : [_picturesDirectory, _moviesDirectory];
 
   Future<List<File>> _mediaFiles(
     List<String> paths, {

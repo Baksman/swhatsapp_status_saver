@@ -1,14 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:wa_status_saver/data/media_importer.dart';
 import 'package:wa_status_saver/data/status_repository.dart';
 
 /// Presentation state and actions for the status-media tabs.
 class StatusViewModel extends ChangeNotifier {
-  StatusViewModel({StatusRepository? repository})
-      : _repository = repository ?? StatusRepository();
+  StatusViewModel({StatusRepository? repository, MediaImporter? mediaImporter})
+      : _repository = repository ?? StatusRepository(),
+        _mediaImporter = mediaImporter ?? MediaImporter();
 
   final StatusRepository _repository;
+  final MediaImporter _mediaImporter;
 
   List<File> _images = const [];
   List<File> _videos = const [];
@@ -51,5 +54,11 @@ class StatusViewModel extends ChangeNotifier {
   Future<void> delete(File file) async {
     await file.delete();
     await load();
+  }
+
+  Future<int> importFromPhotoLibrary() async {
+    final count = await _mediaImporter.importFromPhotoLibrary();
+    if (count > 0) await load();
+    return count;
   }
 }

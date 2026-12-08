@@ -57,6 +57,7 @@ class _PlayStatusState extends State<PlayStatus> {
               : const CircularProgressIndicator(),
         ),
         floatingActionButton: FloatingActionButton(
+          tooltip: 'Save to gallery',
           onPressed: _saveVideo,
           child: const Icon(Icons.file_download),
         ),

@@ -14,41 +14,26 @@ class ViewPhotos extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.transparent),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          actions: [
+            IconButton(
+              tooltip: 'Share',
+              icon: const Icon(Icons.share),
+              onPressed: () => Share.shareXFiles([XFile(imagePath)]),
+            ),
+          ],
+        ),
         body: PhotoView(imageProvider: FileImage(File(imagePath))),
         floatingActionButton: fromSave
             ? null
             : FloatingActionButton(
-                onPressed: () => _showActions(context),
-                child: const Icon(Icons.more_vert),
+                tooltip: 'Save to gallery',
+                onPressed: () => SaveImage.save(
+                  context: context,
+                  imagePath: imagePath,
+                ),
+                child: const Icon(Icons.file_download),
               ),
       );
-
-  Future<void> _showActions(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.file_download),
-              title: const Text('Save to gallery'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                SaveImage.save(context: context, imagePath: imagePath);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.share),
-              title: const Text('Share'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Share.shareXFiles([XFile(imagePath)]);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

@@ -22,11 +22,20 @@ class StatusRepository {
 
   Future<List<File>> savedMedia() => _mediaFiles(
         [_picturesDirectory, _moviesDirectory],
-        extensions: const ['.jpg', '.jpeg', '.png', '.gif', '.mp4', '.mov', '.mkv'],
+        extensions: const [
+          '.jpg',
+          '.jpeg',
+          '.png',
+          '.gif',
+          '.mp4',
+          '.mov',
+          '.mkv'
+        ],
       );
 
   Future<bool> hasStatusDirectory() async =>
-      (await _firstExistingDirectory([_scopedDirectory, _legacyDirectory])) != null;
+      (await _firstExistingDirectory([_scopedDirectory, _legacyDirectory])) !=
+      null;
 
   Future<List<File>> _mediaFiles(
     List<String> paths, {
@@ -38,7 +47,8 @@ class StatusRepository {
       if (!await directory.exists()) continue;
       await for (final entity in directory.list(followLinks: false)) {
         if (entity is File &&
-            extensions.any((extension) => entity.path.toLowerCase().endsWith(extension))) {
+            extensions.any(
+                (extension) => entity.path.toLowerCase().endsWith(extension))) {
           files.add(entity);
         }
       }

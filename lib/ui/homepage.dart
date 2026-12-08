@@ -2,9 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wa_status_saver/ui/dashboard.dart';
 import 'package:wa_status_saver/ui/send_message.dart';
+import 'package:wa_status_saver/view_models/status_view_model.dart';
 
-class MyHome extends StatelessWidget {
+class MyHome extends StatefulWidget {
   const MyHome({super.key});
+
+  @override
+  State<MyHome> createState() => _MyHomeState();
+}
+
+class _MyHomeState extends State<MyHome> {
+  late final StatusViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = StatusViewModel()..load();
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
 
   Future<void> _openWhatsApp() async {
     final uri = Uri.parse('whatsapp://');
@@ -20,7 +40,8 @@ class MyHome extends StatelessWidget {
           title: IconButton(
             tooltip: 'Open WhatsApp',
             onPressed: _openWhatsApp,
-            icon: Image.asset('assets/images/whatsapp.png', height: 30, width: 30),
+            icon: Image.asset('assets/images/whatsapp.png',
+                height: 30, width: 30),
           ),
           backgroundColor: Colors.teal,
           actions: [
@@ -40,7 +61,7 @@ class MyHome extends StatelessWidget {
             ],
           ),
         ),
-        body: const Dashboard(),
+        body: Dashboard(viewModel: _viewModel),
       ),
     );
   }

@@ -19,9 +19,11 @@ class _SendMessageScreenState extends State<SendMessageScreen> {
     final phone = _phoneNumber?.replaceAll('+', '');
     if (phone == null || phone.isEmpty) return;
     final uri = Uri.https('wa.me', '/$phone', {'text': _message});
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('WhatsApp is not available on this device.')),
+        const SnackBar(
+            content: Text('WhatsApp is not available on this device.')),
       );
     }
   }
@@ -43,11 +45,14 @@ class _SendMessageScreenState extends State<SendMessageScreen> {
                 const SizedBox(height: 24),
                 InternationalPhoneNumberInput(
                   onInputChanged: (number) => _phoneNumber = number.phoneNumber,
-                  selectorConfig: const SelectorConfig(selectorType: PhoneInputSelectorType.DIALOG),
-                  inputDecoration: const InputDecoration(labelText: 'Phone number'),
-                  validator: (value) => (value == null || value.trim().length < 8)
-                      ? 'Enter a valid phone number'
-                      : null,
+                  selectorConfig: const SelectorConfig(
+                      selectorType: PhoneInputSelectorType.DIALOG),
+                  inputDecoration:
+                      const InputDecoration(labelText: 'Phone number'),
+                  validator: (value) =>
+                      (value == null || value.trim().length < 8)
+                          ? 'Enter a valid phone number'
+                          : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

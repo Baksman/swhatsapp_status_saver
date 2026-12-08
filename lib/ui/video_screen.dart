@@ -3,59 +3,43 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
-import 'package:wa_status_saver/data/status_repository.dart';
 import 'package:wa_status_saver/ui/flush_bar_widget.dart';
 import 'package:wa_status_saver/ui/not_intsalled_screen.dart';
 import 'package:wa_status_saver/utils/video_play.dart';
 
-class VideoScreen extends StatefulWidget {
-  const VideoScreen({super.key});
-  @override
-  State<VideoScreen> createState() => _VideoScreenState();
-}
+import 'package:wa_status_saver/view_models/status_view_model.dart';
 
-class _VideoScreenState extends State<VideoScreen> {
-  final _repository = StatusRepository();
-  late Future<List<File>> _videos;
+class VideoScreen extends StatelessWidget {
+  const VideoScreen({super.key, required this.viewModel});
+
+  final StatusViewModel viewModel;
 
   @override
-  void initState() {
-    super.initState();
-    _videos = _repository.videos();
-  }
-
-  Future<void> _reload() async => setState(() => _videos = _repository.videos());
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<bool>(
-        future: _repository.hasStatusDirectory(),
-        builder: (context, directory) {
-          if (directory.connectionState != ConnectionState.done) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, _) {
+          if (viewModel.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (directory.data != true) return const WhatsappNotInstalled();
-          return FutureBuilder<List<File>>(
-            future: _videos,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final videos = snapshot.data ?? const <File>[];
-              if (videos.isEmpty) return const Center(child: Text('No videos found.'));
-              return RefreshIndicator(
-                onRefresh: _reload,
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(8),
-                  itemCount: videos.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                  ),
-                  itemBuilder: (context, index) => _VideoTile(file: videos[index]),
-                ),
-              );
-            },
+          if (!viewModel.hasStatusDirectory) {
+            return const WhatsappNotInstalled();
+          }
+          final videos = viewModel.videos;
+          if (videos.isEmpty) {
+            return const Center(child: Text('No videos found.'));
+          }
+          return RefreshIndicator(
+            onRefresh: viewModel.load,
+            child: GridView.builder(
+              padding: const EdgeInsets.all(8),
+              itemCount: videos.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (context, index) => _VideoTile(file: videos[index]),
+            ),
           );
         },
       );
@@ -69,7 +53,8 @@ class _VideoTile extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: FutureBuilder<String?>(
-          future: VideoThumbnail.thumbnailFile(video: file.path, imageFormat: ImageFormat.PNG),
+          future: VideoThumbnail.thumbnailFile(
+              video: file.path, imageFormat: ImageFormat.PNG),
           builder: (context, snapshot) => Material(
             child: Ink.image(
               image: snapshot.data == null
@@ -83,7 +68,8 @@ class _VideoTile extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Icon(Icons.play_circle_fill, color: Colors.white, size: 54),
+                    const Icon(Icons.play_circle_fill,
+                        color: Colors.white, size: 54),
                     Positioned(
                       right: 2,
                       bottom: 2,
@@ -93,10 +79,15 @@ class _VideoTile extends StatelessWidget {
                         icon: const Icon(Icons.file_download),
                         onPressed: () async {
                           try {
-                            await Gal.putVideo(file.path, album: 'WhatsApp Status Saver');
-                            if (context.mounted) showSnack(context, 'Video saved to gallery');
+                            await Gal.putVideo(file.path,
+                                album: 'WhatsApp Status Saver');
+                            if (context.mounted) {
+                              showSnack(context, 'Video saved to gallery');
+                            }
                           } on GalException {
-                            if (context.mounted) errorSnackBar(context, 'Unable to save video');
+                            if (context.mounted) {
+                              errorSnackBar(context, 'Unable to save video');
+                            }
                           }
                         },
                       ),

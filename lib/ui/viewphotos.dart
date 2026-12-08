@@ -35,7 +35,7 @@ class ViewPhotos extends StatelessWidget {
               title: const Text('Save to gallery'),
               onTap: () {
                 Navigator.pop(sheetContext);
-                saveImage(context: context, imagePath: imagePath);
+                SaveImage.save(context: context, imagePath: imagePath);
               },
             ),
             ListTile(

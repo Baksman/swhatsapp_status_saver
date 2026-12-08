@@ -2,52 +2,41 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
-import 'package:wa_status_saver/data/status_repository.dart';
 import 'package:wa_status_saver/ui/flush_bar_widget.dart';
 import 'package:wa_status_saver/ui/viewphotos.dart';
 import 'package:wa_status_saver/utils/video_play.dart';
+import 'package:wa_status_saver/view_models/status_view_model.dart';
 
-class SavedStatusPage extends StatefulWidget {
-  const SavedStatusPage({super.key});
+class SavedStatusPage extends StatelessWidget {
+  const SavedStatusPage({super.key, required this.viewModel});
 
-  @override
-  State<SavedStatusPage> createState() => _SavedStatusPageState();
-}
-
-class _SavedStatusPageState extends State<SavedStatusPage> {
-  final _repository = StatusRepository();
-  late Future<List<File>> _images;
+  final StatusViewModel viewModel;
 
   @override
-  void initState() {
-    super.initState();
-    _images = _repository.savedMedia();
-  }
-
-  Future<void> _reload() async => setState(() => _images = _repository.savedMedia());
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<List<File>>(
-        future: _images,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, _) {
+          if (viewModel.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          final images = snapshot.data ?? const <File>[];
-          if (images.isEmpty) return const Center(child: Text('No saved images found.'));
+          final files = viewModel.savedMedia;
+          if (files.isEmpty) {
+            return const Center(child: Text('No saved media found.'));
+          }
           return RefreshIndicator(
-            onRefresh: _reload,
+            onRefresh: viewModel.load,
             child: GridView.builder(
               padding: const EdgeInsets.all(8),
-              itemCount: images.length,
+              itemCount: files.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
               ),
               itemBuilder: (context, index) {
-                final file = images[index];
-                return _SavedMediaTile(file: file, onDeleted: _reload);
+                final file = files[index];
+                return _SavedMediaTile(
+                    file: file, onDeleted: () => viewModel.delete(file));
               },
             ),
           );
@@ -78,7 +67,8 @@ class _SavedMediaTile extends StatelessWidget {
                   thumbnail.data == null
                       ? const AssetImage('assets/images/video_loader.gif')
                       : FileImage(File(thumbnail.data!)) as ImageProvider,
-                  const Icon(Icons.play_circle_fill, color: Colors.white, size: 54),
+                  const Icon(Icons.play_circle_fill,
+                      color: Colors.white, size: 54),
                   () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => PlayStatus(file.path)),
                   ),
@@ -89,7 +79,8 @@ class _SavedMediaTile extends StatelessWidget {
                 FileImage(file),
                 const SizedBox.shrink(),
                 () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => ViewPhotos(file.path, fromSave: true)),
+                  MaterialPageRoute(
+                      builder: (_) => ViewPhotos(file.path, fromSave: true)),
                 ),
               ),
       );
@@ -99,7 +90,8 @@ class _SavedMediaTile extends StatelessWidget {
     ImageProvider image,
     Widget overlay,
     VoidCallback onTap,
-  ) => Material(
+  ) =>
+      Material(
         child: Ink.image(
           image: image,
           fit: BoxFit.cover,

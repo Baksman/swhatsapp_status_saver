@@ -75,19 +75,22 @@ class MyAppState extends State<MyApp> {
       ),
       // darkTheme: darkTheme,
       home: FutureBuilder(
-          future: checkStoragePermission(),
-          builder: (context, AsyncSnapshot<PermissionStatus> status) {
-            if (!status.hasData) {
-              return LoadingScreen();
-            }
-            if (status.data!.isGranted) return const MyHome();
-            if (!status.data!.isPermanentlyDenied) {
-              return UnGranted(title: 'Storage permission required', onTap: requestStoragePermission);
-            }
+        future: checkStoragePermission(),
+        builder: (context, AsyncSnapshot<PermissionStatus> status) {
+          if (!status.hasData) {
+            return LoadingScreen();
+          }
+          if (status.data!.isGranted) return const MyHome();
+          if (!status.data!.isPermanentlyDenied) {
             return UnGranted(
-                title: 'Storage access was denied. Grant file access in app settings to browse statuses.',
-                onTap: openSettings);
-          },
+                title: 'Storage permission required',
+                onTap: requestStoragePermission);
+          }
+          return UnGranted(
+              title:
+                  'Storage access was denied. Grant file access in app settings to browse statuses.',
+              onTap: openSettings);
+        },
       ),
     );
   }

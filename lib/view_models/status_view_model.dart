@@ -12,17 +12,25 @@ class StatusViewModel extends ChangeNotifier {
 
   final StatusRepository _repository;
   final MediaImporter _mediaImporter;
+  static const _pageSize = 60;
 
-  List<File> _images = const [];
-  List<File> _videos = const [];
-  List<File> _savedMedia = const [];
+  List<File> _allImages = const [];
+  List<File> _allVideos = const [];
+  List<File> _allSavedMedia = const [];
+  int _imageCount = _pageSize;
+  int _videoCount = _pageSize;
+  int _savedMediaCount = _pageSize;
   bool _isLoading = true;
   bool _hasStatusDirectory = true;
   Object? _error;
 
-  List<File> get images => List.unmodifiable(_images);
-  List<File> get videos => List.unmodifiable(_videos);
-  List<File> get savedMedia => List.unmodifiable(_savedMedia);
+  List<File> get images => List.unmodifiable(_allImages.take(_imageCount));
+  List<File> get videos => List.unmodifiable(_allVideos.take(_videoCount));
+  List<File> get savedMedia =>
+      List.unmodifiable(_allSavedMedia.take(_savedMediaCount));
+  bool get hasMoreImages => _imageCount < _allImages.length;
+  bool get hasMoreVideos => _videoCount < _allVideos.length;
+  bool get hasMoreSavedMedia => _savedMediaCount < _allSavedMedia.length;
   bool get isLoading => _isLoading;
   bool get hasStatusDirectory => _hasStatusDirectory;
   Object? get error => _error;
@@ -40,9 +48,12 @@ class StatusViewModel extends ChangeNotifier {
         _repository.savedMedia(),
       ]);
       _hasStatusDirectory = results[0] as bool;
-      _images = results[1] as List<File>;
-      _videos = results[2] as List<File>;
-      _savedMedia = results[3] as List<File>;
+      _allImages = results[1] as List<File>;
+      _allVideos = results[2] as List<File>;
+      _allSavedMedia = results[3] as List<File>;
+      _imageCount = _pageSize;
+      _videoCount = _pageSize;
+      _savedMediaCount = _pageSize;
     } catch (error) {
       _error = error;
     } finally {
@@ -54,6 +65,27 @@ class StatusViewModel extends ChangeNotifier {
   Future<void> delete(File file) async {
     await file.delete();
     await load();
+  }
+
+  void loadMoreImages() => _loadMore(
+        hasMore: hasMoreImages,
+        updateCount: () => _imageCount += _pageSize,
+      );
+
+  void loadMoreVideos() => _loadMore(
+        hasMore: hasMoreVideos,
+        updateCount: () => _videoCount += _pageSize,
+      );
+
+  void loadMoreSavedMedia() => _loadMore(
+        hasMore: hasMoreSavedMedia,
+        updateCount: () => _savedMediaCount += _pageSize,
+      );
+
+  void _loadMore({required bool hasMore, required VoidCallback updateCount}) {
+    if (!hasMore || _isLoading) return;
+    updateCount();
+    notifyListeners();
   }
 
   Future<int> importFromPhotoLibrary() async {

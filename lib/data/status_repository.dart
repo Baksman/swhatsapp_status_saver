@@ -65,8 +65,13 @@ class StatusRepository {
         }
       }
     }
-    files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-    return files;
+    final datedFiles = await Future.wait(
+      files.map(
+        (file) async => (file: file, modified: await file.lastModified()),
+      ),
+    );
+    datedFiles.sort((a, b) => b.modified.compareTo(a.modified));
+    return datedFiles.map((entry) => entry.file).toList(growable: false);
   }
 
   Future<Directory?> _firstExistingDirectory(List<String> paths) async {

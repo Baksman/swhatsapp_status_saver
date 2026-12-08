@@ -31,28 +31,36 @@ class ImageScreen extends StatelessWidget {
         if (images.isEmpty) {
           return const _EmptyState(message: 'No images found.');
         }
-        return RefreshIndicator(
-          onRefresh: viewModel.load,
-          child: GridView.builder(
-            padding: const EdgeInsets.all(8),
-            itemCount: images.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
+        return NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification.metrics.extentAfter < 300) {
+              viewModel.loadMoreImages();
+            }
+            return false;
+          },
+          child: RefreshIndicator(
+            onRefresh: viewModel.load,
+            child: GridView.builder(
+              padding: const EdgeInsets.all(8),
+              itemCount: images.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (context, index) {
+                final file = images[index];
+                return _ImageTile(
+                  file: file,
+                  onDelete: () async {
+                    await viewModel.delete(file);
+                    if (context.mounted) {
+                      errorSnackBar(context, 'Image has been deleted');
+                    }
+                  },
+                );
+              },
             ),
-            itemBuilder: (context, index) {
-              final file = images[index];
-              return _ImageTile(
-                file: file,
-                onDelete: () async {
-                  await viewModel.delete(file);
-                  if (context.mounted) {
-                    errorSnackBar(context, 'Image has been deleted');
-                  }
-                },
-              );
-            },
           ),
         );
       },

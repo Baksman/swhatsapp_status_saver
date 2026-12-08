@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:wa_status_saver/ui/flush_bar_widget.dart';
 import 'package:wa_status_saver/ui/viewphotos.dart';
 import 'package:wa_status_saver/utils/video_play.dart';
+import 'package:wa_status_saver/utils/video_thumbnail_cache.dart';
 import 'package:wa_status_saver/view_models/status_view_model.dart';
 
 class SavedStatusPage extends StatelessWidget {
@@ -23,21 +23,29 @@ class SavedStatusPage extends StatelessWidget {
           if (files.isEmpty) {
             return const Center(child: Text('No saved media found.'));
           }
-          return RefreshIndicator(
-            onRefresh: viewModel.load,
-            child: GridView.builder(
-              padding: const EdgeInsets.all(8),
-              itemCount: files.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
+          return NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.extentAfter < 300) {
+                viewModel.loadMoreSavedMedia();
+              }
+              return false;
+            },
+            child: RefreshIndicator(
+              onRefresh: viewModel.load,
+              child: GridView.builder(
+                padding: const EdgeInsets.all(8),
+                itemCount: files.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemBuilder: (context, index) {
+                  final file = files[index];
+                  return _SavedMediaTile(
+                      file: file, onDeleted: () => viewModel.delete(file));
+                },
               ),
-              itemBuilder: (context, index) {
-                final file = files[index];
-                return _SavedMediaTile(
-                    file: file, onDeleted: () => viewModel.delete(file));
-              },
             ),
           );
         },
@@ -57,16 +65,13 @@ class _SavedMediaTile extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: _isVideo
-            ? FutureBuilder<String?>(
-                future: VideoThumbnail.thumbnailFile(
-                  video: file.path,
-                  imageFormat: ImageFormat.PNG,
-                ),
+            ? FutureBuilder<File?>(
+                future: VideoThumbnailCache.forVideo(file),
                 builder: (context, thumbnail) => _tile(
                   context,
                   thumbnail.data == null
                       ? const AssetImage('assets/images/video_loader.gif')
-                      : FileImage(File(thumbnail.data!)) as ImageProvider,
+                      : FileImage(thumbnail.data!) as ImageProvider,
                   const Icon(Icons.play_circle_fill,
                       color: Colors.white, size: 54),
                   () => Navigator.of(context).push(

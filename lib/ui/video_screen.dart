@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:wa_status_saver/ui/flush_bar_widget.dart';
 import 'package:wa_status_saver/ui/not_intsalled_screen.dart';
 import 'package:wa_status_saver/utils/video_play.dart';
+import 'package:wa_status_saver/utils/video_thumbnail_cache.dart';
 
 import 'package:wa_status_saver/view_models/status_view_model.dart';
 
@@ -28,17 +28,26 @@ class VideoScreen extends StatelessWidget {
           if (videos.isEmpty) {
             return const Center(child: Text('No videos found.'));
           }
-          return RefreshIndicator(
-            onRefresh: viewModel.load,
-            child: GridView.builder(
-              padding: const EdgeInsets.all(8),
-              itemCount: videos.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
+          return NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.extentAfter < 300) {
+                viewModel.loadMoreVideos();
+              }
+              return false;
+            },
+            child: RefreshIndicator(
+              onRefresh: viewModel.load,
+              child: GridView.builder(
+                padding: const EdgeInsets.all(8),
+                itemCount: videos.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemBuilder: (context, index) =>
+                    _VideoTile(file: videos[index]),
               ),
-              itemBuilder: (context, index) => _VideoTile(file: videos[index]),
             ),
           );
         },
@@ -52,14 +61,13 @@ class _VideoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: FutureBuilder<String?>(
-          future: VideoThumbnail.thumbnailFile(
-              video: file.path, imageFormat: ImageFormat.PNG),
+        child: FutureBuilder<File?>(
+          future: VideoThumbnailCache.forVideo(file),
           builder: (context, snapshot) => Material(
             child: Ink.image(
               image: snapshot.data == null
                   ? const AssetImage('assets/images/video_loader.gif')
-                  : FileImage(File(snapshot.data!)) as ImageProvider,
+                  : FileImage(snapshot.data!) as ImageProvider,
               fit: BoxFit.cover,
               child: InkWell(
                 onTap: () => Navigator.of(context).push(

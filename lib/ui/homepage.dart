@@ -67,6 +67,8 @@ class _MyHomeState extends State<MyHome> {
             ),
           ],
           bottom: const TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
             tabs: [
               Tab(text: 'IMAGES'),
               Tab(text: 'VIDEOS'),

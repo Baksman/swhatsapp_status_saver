@@ -20,7 +20,8 @@ class ViewPhotos extends StatelessWidget {
             IconButton(
               tooltip: 'Share',
               icon: const Icon(Icons.share),
-              onPressed: () => Share.shareXFiles([XFile(imagePath)]),
+              onPressed: () => Share.shareXFiles([XFile(imagePath)],
+                  sharePositionOrigin: const Rect.fromLTWH(0, 0, 100, 100)),
             ),
           ],
         ),

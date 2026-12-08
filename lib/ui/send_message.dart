@@ -30,7 +30,10 @@ class _SendMessageScreenState extends State<SendMessageScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Send WhatsApp message')),
+        appBar: AppBar(
+          title: const Text('Send WhatsApp message'),
+          backgroundColor: Colors.teal,
+        ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(

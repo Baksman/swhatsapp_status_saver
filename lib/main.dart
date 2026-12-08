@@ -72,6 +72,11 @@ class MyAppState extends State<MyApp> {
       theme: ThemeData(
         brightness: Brightness.light,
         primarySwatch: Colors.teal,
+        appBarTheme: const AppBarTheme(
+          foregroundColor: Colors.white,
+          iconTheme: IconThemeData(color: Colors.white),
+          actionsIconTheme: IconThemeData(color: Colors.white),
+        ),
       ),
       // darkTheme: darkTheme,
       home: FutureBuilder(

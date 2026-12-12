@@ -1,6 +1,7 @@
 # wa_status_saver
 
 A whatsApp status saver/downloader with flutter.
+|[**App download link**](https://drive.google.com/drive/folders/10zq24sueo8j5v8oIpi_nrTOCHCE7x0Vr)| Download via google drive|
 
 
 

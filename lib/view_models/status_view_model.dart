@@ -63,10 +63,13 @@ class StatusViewModel extends ChangeNotifier {
   }
 
   Future<void> delete(File file) async {
-    await file.delete().catchError((error) {
+    try {
+      await file.delete();
+    } catch (error) {
       _error = error;
       notifyListeners();
-    });
+      return;
+    }
     await load();
   }
 

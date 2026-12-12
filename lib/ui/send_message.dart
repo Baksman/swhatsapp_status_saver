@@ -47,6 +47,7 @@ class _SendMessageScreenState extends State<SendMessageScreen> {
                 ),
                 const SizedBox(height: 24),
                 InternationalPhoneNumberInput(
+                  initialValue: PhoneNumber(isoCode: 'NG'),
                   onInputChanged: (number) => _phoneNumber = number.phoneNumber,
                   selectorConfig: const SelectorConfig(
                       selectorType: PhoneInputSelectorType.DIALOG),
@@ -70,8 +71,20 @@ class _SendMessageScreenState extends State<SendMessageScreen> {
                 const SizedBox(height: 20),
                 ElevatedButton.icon(
                   onPressed: _send,
-                  icon: const Icon(Icons.send),
-                  label: const Text('Send'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(54),
+                    elevation: 4,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.send_rounded),
+                  label: const Text(
+                    'Send on WhatsApp',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),

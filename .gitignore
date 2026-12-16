@@ -34,6 +34,7 @@ ios/Flutter/ephemeral/
 # Android signing credentials
 android/key.properties
 android/app/upload-keystore.jks
+android/app/upload-keystore.previous.jks
 
 # Web related
 lib/generated_plugin_registrant.dart

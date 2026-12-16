@@ -89,8 +89,9 @@ class MyAppState extends State<MyApp> {
           if (status.data!.isGranted) return const MyHome();
           if (!status.data!.isPermanentlyDenied) {
             return UnGranted(
-                title: 'Storage permission required',
-                onTap: requestStoragePermission);
+              title: 'Storage permission required',
+              onTap: requestStoragePermission,
+            );
           }
           return UnGranted(
               title:

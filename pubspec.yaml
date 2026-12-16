@@ -39,11 +39,18 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.0.0
 
 flutter_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/images/whatsapp.png"
+
+flutter_native_splash:
+  color: "#00796B"
+  image: assets/images/whatsapp.png
+  android: true
+  ios: true
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -41,16 +41,11 @@ class StatusViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final results = await Future.wait([
-        _repository.hasStatusDirectory(),
-        _repository.images(),
-        _repository.videos(),
-        _repository.savedMedia(),
-      ]);
-      _hasStatusDirectory = results[0] as bool;
-      _allImages = results[1] as List<File>;
-      _allVideos = results[2] as List<File>;
-      _allSavedMedia = results[3] as List<File>;
+      final media = await _repository.loadMedia();
+      _hasStatusDirectory = media.hasStatusDirectory;
+      _allImages = media.images;
+      _allVideos = media.videos;
+      _allSavedMedia = media.savedMedia;
       _imageCount = _pageSize;
       _videoCount = _pageSize;
       _savedMediaCount = _pageSize;
@@ -62,15 +57,16 @@ class StatusViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> delete(File file) async {
+  Future<bool> delete(File file) async {
     try {
       await file.delete();
     } catch (error) {
       _error = error;
       notifyListeners();
-      return;
+      return false;
     }
     await load();
+    return _error == null;
   }
 
   void loadMoreImages() => _loadMore(

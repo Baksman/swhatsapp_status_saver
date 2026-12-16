@@ -14,40 +14,55 @@ class StatusRepository {
   static const _moviesDirectory =
       '/storage/emulated/0/Movies/WhatsApp Status Saver';
 
-  Future<List<File>> images() async => _mediaFiles(
-        await _statusDirectories(),
-        type: MediaType.image,
-      );
+  Future<List<File>> images() async => (await loadMedia()).images;
 
-  Future<List<File>> videos() async => _mediaFiles(
-        await _statusDirectories(),
-        type: MediaType.video,
-      );
+  Future<List<File>> videos() async => (await loadMedia()).videos;
 
-  Future<List<File>> savedMedia() async => _mediaFiles(
-        await _savedDirectories(),
-        types: const [MediaType.image, MediaType.video],
-      );
+  Future<List<File>> savedMedia() async => (await loadMedia()).savedMedia;
+
+  /// Scans each location once, classifies media once, then returns every tab's data.
+  Future<StatusMedia> loadMedia() async {
+    final statusPaths = await _statusDirectories();
+    final savedPaths = await _savedDirectories();
+    final typedGroups = await Future.wait([
+      _typedFiles(statusPaths),
+      _typedFiles(savedPaths),
+    ]);
+    final statusFiles = typedGroups[0];
+    final savedFiles = typedGroups[1];
+    return StatusMedia(
+      hasStatusDirectory: await hasStatusDirectory() || statusFiles.isNotEmpty,
+      images: await _sortedFiles(statusFiles, const [MediaType.image]),
+      videos: await _sortedFiles(statusFiles, const [MediaType.video]),
+      savedMedia: await _sortedFiles(
+        savedFiles,
+        const [MediaType.image, MediaType.video],
+      ),
+    );
+  }
 
   Future<bool> hasStatusDirectory() async =>
       Platform.isIOS ||
       (await _firstExistingDirectory([_scopedDirectory, _legacyDirectory])) !=
           null;
 
-  Future<List<String>> _statusDirectories() async => Platform.isIOS
-      ? [(await importedMediaDirectory()).path]
-      : [_scopedDirectory, _legacyDirectory];
+  Future<List<String>> _statusDirectories() async {
+    final importedDirectory = (await importedMediaDirectory()).path;
+    return Platform.isIOS
+        ? [importedDirectory]
+        : [_scopedDirectory, _legacyDirectory, importedDirectory];
+  }
 
-  Future<List<String>> _savedDirectories() async => Platform.isIOS
-      ? [(await importedMediaDirectory()).path]
-      : [_picturesDirectory, _moviesDirectory];
+  Future<List<String>> _savedDirectories() async {
+    final importedDirectory = (await importedMediaDirectory()).path;
+    return Platform.isIOS
+        ? [importedDirectory]
+        : [_picturesDirectory, _moviesDirectory, importedDirectory];
+  }
 
-  Future<List<File>> _mediaFiles(
-    List<String> paths, {
-    MediaType? type,
-    List<MediaType>? types,
-  }) async {
-    assert(type != null || types != null);
+  Future<List<({File file, MediaType type})>> _typedFiles(
+    List<String> paths,
+  ) async {
     final candidates = <File>[];
     for (final path in paths) {
       final directory = Directory(path);
@@ -56,24 +71,37 @@ class StatusRepository {
         if (entity is File) candidates.add(entity);
       }
     }
-    final allowedTypes = types ?? [type!];
-    final typedFiles = await Future.wait(
+    return Future.wait(
       candidates.map(
         (file) async =>
             (file: file, type: await MediaTypeDetector.forFile(file)),
       ),
     );
+  }
+
+  Future<List<File>> _sortedFiles(
+    List<({File file, MediaType type})> typedFiles,
+    List<MediaType> allowedTypes,
+  ) async {
     final files = typedFiles
         .where((entry) => allowedTypes.contains(entry.type))
         .map((entry) => entry.file)
         .toList();
     final datedFiles = await Future.wait(
       files.map(
-        (file) async => (file: file, modified: await file.lastModified()),
+        (file) async {
+          try {
+            return (file: file, modified: await file.lastModified());
+          } on FileSystemException {
+            return null;
+          }
+        },
       ),
     );
-    datedFiles.sort((a, b) => b.modified.compareTo(a.modified));
-    return datedFiles.map((entry) => entry.file).toList(growable: false);
+    final existingFiles =
+        datedFiles.whereType<({File file, DateTime modified})>().toList();
+    existingFiles.sort((a, b) => b.modified.compareTo(a.modified));
+    return existingFiles.map((entry) => entry.file).toList(growable: false);
   }
 
   Future<Directory?> _firstExistingDirectory(List<String> paths) async {
@@ -83,4 +111,18 @@ class StatusRepository {
     }
     return null;
   }
+}
+
+class StatusMedia {
+  const StatusMedia({
+    required this.hasStatusDirectory,
+    required this.images,
+    required this.videos,
+    required this.savedMedia,
+  });
+
+  final bool hasStatusDirectory;
+  final List<File> images;
+  final List<File> videos;
+  final List<File> savedMedia;
 }

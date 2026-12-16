@@ -67,6 +67,9 @@ class _SendMessageScreenState extends State<SendMessageScreen> {
                     border: OutlineInputBorder(),
                   ),
                   onSaved: (value) => _message = value?.trim() ?? '',
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Enter a message'
+                      : null,
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton.icon(

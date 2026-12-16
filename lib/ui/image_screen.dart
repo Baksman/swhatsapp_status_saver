@@ -55,9 +55,9 @@ class ImageScreen extends StatelessWidget {
                   file: file,
                   onDelete: () async {
                     if (!await confirmDeletion(context)) return;
-                    await viewModel.delete(file);
-                    if (context.mounted) {
-                      errorSnackBar(context, 'Image has been deleted');
+                    final deleted = await viewModel.delete(file);
+                    if (context.mounted && deleted) {
+                      showSnack(context, 'Image has been deleted');
                     }
                   },
                 );

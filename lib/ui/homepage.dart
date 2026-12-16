@@ -32,11 +32,18 @@ class _MyHomeState extends State<MyHome> {
   }
 
   Future<void> _importMedia() async {
-    final count = await _viewModel.importFromPhotoLibrary();
-    if (!mounted || count == 0) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$count item${count == 1 ? '' : 's'} imported')),
-    );
+    try {
+      final count = await _viewModel.importFromPhotoLibrary();
+      if (!mounted || count == 0) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$count item${count == 1 ? '' : 's'} imported')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to import selected media.')),
+      );
+    }
   }
 
   @override
